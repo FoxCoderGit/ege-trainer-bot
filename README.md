@@ -1,45 +1,106 @@
-# EGE Informatics Trainer
+<p align="center"><img src="assets/banner.svg" alt="ege-trainer-bot banner" width="100%"></p>
 
-A Russian-language Telegram tutor with deterministic exercise generators,
-step-by-step explanations, hints, review topics and persistent progress.
-The curriculum includes Fano coding, truth tables, binary algorithms, program
-counting, combinatorics and audio/image storage calculations. No LLM or model API is required.
+<h1 align="center">EGE Informatics Trainer</h1>
 
-## Test without Telegram
+<p align="center">Тренажёр ЕГЭ по информатике в Telegram: генерация задач по темам, подсказки, пошаговые объяснения и сохранение прогресса — без LLM.</p>
 
-Python 3.11+ (Linux recommended):
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/Telegram-Bot-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram Bot">
+  <img src="https://img.shields.io/badge/SQLite-progress-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/self--hosted-Linux%20%2F%20WSL-555555?style=flat-square" alt="Self-hosted, Linux / WSL">
+  <img src="https://img.shields.io/github/stars/FoxCoderGit/ege-trainer-bot?style=flat-square" alt="GitHub stars">
+</p>
+
+Русскоязычный Telegram-тренажёр с детерминированными генераторами задач,
+пошаговыми объяснениями, подсказками, темами для повторения и сохраняемым
+прогрессом. LLM и доступ к API моделей не требуются: задачи, ответы и шаги
+решения генерируются локально и воспроизводимо (генераторы поддерживают seed).
+
+> Это инструмент для практики, а не официальный экзаменационный сервис.
+> Программа охватывает выбранные семейства задач, а не весь экзамен.
+
+## Возможности
+
+| Возможность | Описание |
+| --- | --- |
+| Генерация задач | Детерминированные, seedable-генераторы по темам программы |
+| Темы | Кодирование Фано, таблицы истинности, двоичные алгоритмы, подсчёт программ, комбинаторика, расчёты объёма аудио и изображений |
+| Подсказки и объяснения | Пошаговые guided-шаги к каждой задаче |
+| Повторение | Темы для повторения (review) на основе прогресса |
+| Прогресс | Незавершённые задачи и состояние повторения хранятся в SQLite |
+| Без LLM | Никаких внешних моделей и API-ключей моделей |
+| Доступ | Режим только для владельца (`PUBLIC_ACCESS=false`) или публичный доступ |
+| Резервные копии | Отдельный модуль `backup.py` для бэкапов базы данных |
+
+## Как это работает
+
+```mermaid
+flowchart LR
+    U[Ученик в Telegram] <--> T[Bot API transport<br/>ege/telegram.py]
+    T <--> A[Состояние диалога и рендеринг<br/>ege/app.py · ege/ui.py]
+    A <--> G[Генераторы задач<br/>ege/exam.py · ege/tasks.py]
+    A <--> DB[(SQLite: прогресс,<br/>незавершённые задачи, review<br/>ege/db.py)]
+```
+
+## Быстрый старт
+
+Требуется Python 3.11+ (рекомендуется Linux).
+
+### Проверка без Telegram
 
 ```sh
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-The tests use a fake Telegram API and temporary/in-memory SQLite databases.
+Тесты используют фейковый Telegram API и временные / in-memory базы SQLite,
+поэтому настоящий бот и токен для них не нужны. Чистые генераторы и офлайн-тесты
+можно использовать независимо от бота.
 
-## Run your bot
+### Запуск своего бота
 
 ```sh
 cp .env.example .env
-# Fill BOT_TOKEN using your own BotFather bot.
+# Заполните BOT_TOKEN токеном собственного бота из BotFather.
 python bot.py --whoami
-# Send /id, stop the process, and set OWNER_ID to your own numeric ID.
+# Отправьте боту /id, остановите процесс и укажите свой числовой ID в OWNER_ID.
 python bot.py
 ```
 
-Keep `PUBLIC_ACCESS=false` for an owner-only bot. The normal runner requires a
-nonzero owner ID and uses a Linux process lock (`fcntl`); use Linux or WSL for running
-the service. The pure generators and offline tests can be used independently.
-The default public template uses UTC; set your own IANA timezone.
+## Конфигурация
 
-## Architecture
+Настройки задаются в `.env` (шаблон — `.env.example`). Никакие секреты в
+репозиторий не входят: токен создаётся вами в BotFather и хранится только
+в вашем `.env`.
 
-- `ege/exam.py`, `ege/tasks.py`: seedable generators, answers and guided steps.
-- `ege/app.py`, `ege/ui.py`: interaction state machine and rendering.
-- `ege/db.py`: SQLite progress, unfinished exercises and review state.
-- `ege/telegram.py`: Bot API transport; `backup.py`: database backups.
+| Параметр | Назначение |
+| --- | --- |
+| `BOT_TOKEN` | Токен вашего бота из BotFather |
+| `OWNER_ID` | Ваш числовой Telegram ID (узнаётся командой `/id` в режиме `--whoami`); обычный запуск требует ненулевой ID владельца |
+| `PUBLIC_ACCESS` | `false` — бот только для владельца (рекомендуется); публичный доступ включается явно |
+| Часовой пояс | В публичном шаблоне по умолчанию UTC — укажите свой IANA timezone |
 
-See [the full Russian guide](docs/guide.ru.md). This is a practice tool, not an
-official examination service; the generated curriculum covers selected task families.
-Optional Telegram rich formatting features depend on the Bot API capabilities available to your bot.
+Обычный runner использует Linux-блокировку процесса (`fcntl`), поэтому сервис
+нужно запускать на Linux или в WSL. Опциональные возможности расширенного
+форматирования Telegram зависят от того, какие возможности Bot API доступны
+вашему боту.
 
-Русский: тренажёр ЕГЭ по информатике с генерацией задач, подсказками и сохранением прогресса.
+## Архитектура
+
+| Модуль | Назначение |
+| --- | --- |
+| `ege/exam.py`, `ege/tasks.py` | Seedable-генераторы, ответы и пошаговые объяснения |
+| `ege/app.py`, `ege/ui.py` | Конечный автомат взаимодействия и рендеринг |
+| `ege/db.py` | SQLite: прогресс, незавершённые задачи, состояние повторения |
+| `ege/telegram.py` | Транспорт Bot API |
+| `backup.py` | Резервные копии базы данных |
+
+Подробности — в [полном русском руководстве](docs/guide.ru.md).
+
+## Другие проекты FoxCoderGit
+
+- [AstraGram](https://github.com/FoxCoderGit/AstraGram) — неофициальный клиент Telegram для Android с Python-плагинами и загрузкой видео через yt-dlp.
+- [telegram-message-archiver](https://github.com/FoxCoderGit/telegram-message-archiver) — Telegram Business-бот, сохраняющий удалённые и изменённые личные сообщения в SQLite.
+- [video-downloader-bot](https://github.com/FoxCoderGit/video-downloader-bot) — self-hosted бот загрузки видео через yt-dlp.
+- [waveform-lab](https://github.com/FoxCoderGit/waveform-lab) — офлайн-редактор волн голосовых сообщений в стиле Telegram.
