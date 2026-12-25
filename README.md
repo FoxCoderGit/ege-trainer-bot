@@ -1,5 +1,7 @@
 <p align="center"><img src="assets/banner.svg" alt="ege-trainer-bot banner" width="100%"></p>
 
+<p align="center">🌐 <a href="README.en.md">English</a> · <a href="README.md">Русский</a></p>
+
 <h1 align="center">EGE Informatics Trainer</h1>
 
 <p align="center">Тренажёр ЕГЭ по информатике в Telegram: генерация задач по темам, подсказки, пошаговые объяснения и сохранение прогресса — без LLM.</p>
